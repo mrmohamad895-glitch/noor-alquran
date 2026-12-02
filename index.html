@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>نورالقرآن</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Tahoma, sans-serif;
+    background: #f4f7f2;
+    color: #183d2b;
+}
+
+header {
+    background: #075b3c;
+    color: white;
+    text-align: center;
+    padding: 30px 15px;
+}
+
+header h1 {
+    font-size: 30px;
+    margin: 5px;
+}
+
+header p {
+    color: #d5eadc;
+}
+
+.container {
+    max-width: 800px;
+    margin: 25px auto;
+    padding: 15px;
+}
+
+.search {
+    width: 100%;
+    padding: 15px;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    font-size: 17px;
+    margin-bottom: 15px;
+}
+
+select {
+    width: 100%;
+    padding: 14px;
+    font-size: 17px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+
+.ayah {
+    background: white;
+    padding: 20px;
+    margin-bottom: 15px;
+    border-radius: 12px;
+    box-shadow: 0 3px 10px #ddd;
+}
+
+.arabic {
+    font-family: serif;
+    font-size: 27px;
+    line-height: 2.2;
+    text-align: right;
+    color: #075b3c;
+}
+
+.translation {
+    font-size: 16px;
+    line-height: 2;
+    color: #555;
+}
+
+.number {
+    color: #b38b35;
+    font-weight: bold;
+}
+
+footer {
+    background: #075b3c;
+    color: white;
+    text-align: center;
+    padding: 20px;
+}
+
+button {
+    background: #075b3c;
+    color: white;
+    padding: 13px;
+    border: none;
+    border-radius: 9px;
+    font-size: 16px;
+    width: 100%;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🌙 نورالقرآن</h1>
+    <p>قرآن بخوانیم و با نور آن زندگی کنیم</p>
+</header>
+
+<div class="container">
+
+    <input
+        class="search"
+        id="search"
+        placeholder="جست‌وجوی نام سوره..."
+        oninput="searchSurah()"
+    >
+
+    <select id="surahSelect" onchange="loadSurah()">
+        <option>در حال دریافت سوره‌ها...</option>
+    </select>
+
+    <h2 id="surahTitle">قرآن کریم</h2>
+
+    <div id="quran">
+        در حال دریافت قرآن...
+    </div>
+
+</div>
+
+<footer>
+    <p>🌿 نورالقرآن</p>
+    <p>تلاوت قرآن، آرامش دل‌ها</p>
+</footer>
+
+<script>
+
+let surahs = [];
+
+async function getSurahs() {
+
+    try {
+        let response = await fetch(
+            "https://api.alquran.cloud/v1/surah"
+        );
+
+        let result = await response.json();
+
+        surahs = result.data;
+
+        let select = document.getElementById("surahSelect");
+
+        select.innerHTML = "";
+
+        surahs.forEach(function(surah) {
+
+            let option = document.createElement("option");
+
+            option.value = surah.number;
+
+            option.textContent =
+                surah.number + " - " + surah.name;
+
+            select.appendChild(option);
+
+        });
+
+        loadSurah();
+
+    } catch(error) {
+
+        document.getElementById("quran").textContent =
+            "اتصال به اینترنت را بررسی کن.";
+
+    }
+
+}
+
+async function loadSurah() {
+
+    let number =
+        document.getElementById("surahSelect").value;
+
+    if (!number) return;
+
+    let box = document.getElementById("quran");
+
+    box.innerHTML = "در حال دریافت آیات...";
+
+    try {
+
+        let response = await fetch(
+            `https://api.alquran.cloud/v1/surah/${number}/editions/quran-uthmani,fa.fooladvand`
+        );
+
+        let result = await response.json();
+
+        let arabic = result.data[0];
+        let persian = result.data[1];
+
+        document.getElementById("surahTitle").textContent =
+            arabic.name;
+
+        box.innerHTML = "";
+
+        arabic.ayahs.forEach(function(ayah, index) {
+
+            let card = document.createElement("div");
+
+            card.className = "ayah";
+
+            let arabicText = document.createElement("div");
+            arabicText.className = "arabic";
+            arabicText.textContent = ayah.text;
+
+            let numberText = document.createElement("p");
+            numberText.className = "number";
+            numberText.textContent =
+                "آیه " + ayah.numberInSurah;
+
+            let translation = document.createElement("p");
+            translation.className = "translation";
+            translation.textContent =
+                persian.ayahs[index].text;
+
+            card.appendChild(numberText);
+            card.appendChild(arabicText);
+            card.appendChild(translation);
+
+            box.appendChild(card);
+
+        });
+
+    } catch(error) {
+
+        box.textContent =
+            "دریافت آیات ناموفق بود. دوباره امتحان کن.";
+
+    }
+
+}
+
+function searchSurah() {
+
+    let text =
+        document.getElementById("search").value.trim();
+
+    let select =
+        document.getElementById("surahSelect");
+
+    select.innerHTML = "";
+
+    let filtered = surahs.filter(function(surah) {
+
+        return surah.name.includes(text) ||
+               surah.englishName.toLowerCase().includes(text.toLowerCase()) ||
+               String(surah.number) === text;
+
+    });
+
+    filtered.forEach(function(surah) {
+
+        let option = document.createElement("option");
+
+        option.value = surah.number;
+        option.textContent = surah.number + " - " + surah.name;
+
+        select.appendChild(option);
+
+    });
+
+    if (filtered.length > 0) {
+        loadSurah();
+    } else {
+        document.getElementById("quran").textContent =
+            "سوره‌ای پیدا نشد.";
+    }
+
+}
+
+getSurahs();
+
+</script>
+
+</body>
+</html>
